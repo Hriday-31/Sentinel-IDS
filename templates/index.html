@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SentinelIDS - Network Security Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --panel-bg: rgba(18, 25, 41, 0.75);
+      --panel-border: rgba(255, 255, 255, 0.08);
+      --accent-blue: #38bdf8;
+      --accent-purple: #818cf8;
+      --accent-red: #f43f5e;
+      --accent-amber: #fbbf24;
+      --accent-green: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(129, 140, 248, 0.12) 0px, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--panel-border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: var(--accent-green);
+    }
+
+    .status-badge.offline {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: var(--accent-red);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-blue);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+    }
+
+    #admin-banner {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fecdd3;
+      font-size: 0.9rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .kpi-label {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 240px;
+    }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-scroll {
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 500;
+      position: sticky;
+      top: 0;
+      background: rgba(18, 25, 41, 0.95);
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-critical {
+      background: rgba(244, 63, 94, 0.2);
+      color: var(--accent-red);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .badge-warning {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--accent-amber);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    .badge-proto {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-blue);
+    }
+
+    .talkers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .talker-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .empty-msg {
+      color: var(--text-muted);
+      text-align: center;
+      padding: 24px 0;
+      font-size: 0.9rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-size: 0.9rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="shield-alert"></i>
+        </div>
+        <div>
+          <h1>SentinelIDS</h1>
+          <p>Real-Time Intrusion Detection &amp; Packet Sniffer</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div id="status-badge" class="status-badge offline">
+          <span class="status-dot"></span>
+          <span id="status-text">Initializing...</span>
+        </div>
+        <button class="btn" id="open-modal-btn">
+          <i data-lucide="zap"></i>
+          Simulate Alert
+        </button>
+      </div>
+    </header>
+
+    <div id="admin-banner">
+      <i data-lucide="alert-triangle"></i>
+      <span id="admin-banner-text"></span>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="panel">
+        <div class="kpi-label"><span>Total Packets</span><i data-lucide="activity"></i></div>
+        <div class="kpi-value" id="kpi-total">0</div>
+      </div>
+      <div class="panel">
+        <div class="kpi-label"><span>Security Alerts</span><i data-lucide="bell-ring"></i></div>
+        <div class="kpi-value" id="kpi-alerts" style="color: var(--accent-amber);">0</div>
+      </div>
+      <div class="panel">
+        <div class="kpi-label"><span>Critical Threats</span><i data-lucide="flame"></i></div>
+        <div class="kpi-value" id="kpi-critical" style="color: var(--accent-red);">0</div>
+      </div>
+      <div class="panel">
+        <div class="kpi-label"><span>Active Interface</span><i data-lucide="network"></i></div>
+        <div class="kpi-value" id="kpi-ip" style="font-size: 1.25rem; color: var(--accent-blue);">--</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="panel">
+        <div class="panel-title"><span>Traffic &amp; Alert Velocity</span><span class="mono" style="color: var(--text-muted);">Live (1s)</span></div>
+        <div class="chart-wrap">
+          <canvas id="velocityChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span>Protocol Distribution</span></div>
+        <div class="chart-wrap">
+          <canvas id="protoChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="tables-grid">
+      <div class="panel">
+        <div class="panel-title"><span>Live Security Alerts</span></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Severity</th>
+                <th>Rule</th>
+                <th>Source</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody">
+              <tr><td colspan="5" class="empty-msg">No security alerts triggered yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>Top Talkers (Source IPs)</span></div>
+        <div class="talkers-list" id="talkers-list">
+          <div class="empty-msg">Waiting for network traffic...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span>Live Packet Feed</span><span class="mono" style="color: var(--text-muted);">Latest 50 packets</span></div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Proto</th>
+              <th>Source</th>
+              <th>Destination</th>
+              <th>Flags</th>
+              <th>Payload</th>
+            </tr>
+          </thead>
+          <tbody id="packets-tbody">
+            <tr><td colspan="6" class="empty-msg">No packets captured yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulate Alert Modal -->
+  <div class="modal-backdrop" id="test-modal">
+    <div class="modal">
+      <h2>Simulate Security Alert</h2>
+      <div class="form-group">
+        <label for="sim-rule">Rule Name</label>
+        <input type="text" id="sim-rule" value="Manual Test Trigger">
+      </div>
+      <div class="form-group">
+        <label for="sim-src">Source IP</label>
+        <input type="text" id="sim-src" value="192.168.1.100">
+      </div>
+      <div class="form-group">
+        <label for="sim-severity">Severity</label>
+        <select id="sim-severity">
+          <option value="WARNING">WARNING</option>
+          <option value="CRITICAL">CRITICAL</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="sim-details">Details</label>
+        <input type="text" id="sim-details" value="Triggered via Web UI test button">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="close-modal-btn">Cancel</button>
+        <button class="btn" id="send-alert-btn">Trigger Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const velocityCtx = document.getElementById("velocityChart").getContext("2d");
+    const velocityChart = new Chart(velocityCtx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Packets / s",
+            data: [],
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.12)",
+            fill: true,
+            tension: 0.35
+          },
+          {
+            label: "Alerts / s",
+            data: [],
+            borderColor: "#f43f5e",
+            backgroundColor: "rgba(244, 63, 94, 0.12)",
+            fill: true,
+            tension: 0.35
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+          y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } }
+        },
+        plugins: { legend: { labels: { color: "#f1f5f9" } } }
+      }
+    });
+
+    const protoCtx = document.getElementById("protoChart").getContext("2d");
+    const protoChart = new Chart(protoCtx, {
+      type: "doughnut",
+      data: {
+        labels: ["TCP", "UDP", "ICMP", "OTHER"],
+        datasets: [{
+          data: [0, 0, 0, 0],
+          backgroundColor: ["#38bdf8", "#818cf8", "#34d399", "#94a3b8"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: "#f1f5f9" } } }
+      }
+    });
+
+    let lastTotal = null;
+    let lastAlerts = null;
+
+    async function fetchData() {
+      try {
+        const res = await fetch("/api/data");
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const status = data.status || {};
+        const stats = data.stats || {};
+        const alerts = data.recent_alerts || [];
+        const packets = data.recent_packets || [];
+
+        const badge = document.getElementById("status-badge");
+        const statusText = document.getElementById("status-text");
+        const banner = document.getElementById("admin-banner");
+        const bannerText = document.getElementById("admin-banner-text");
+
+        if (status.active) {
+          badge.classList.remove("offline");
+          statusText.textContent = `Engine Active (${status.bound_ip || "NIC"})`;
+          banner.style.display = "none";
+        } else {
+          badge.classList.add("offline");
+          statusText.textContent = "Engine Stopped";
+          if (status.error) {
+            bannerText.textContent = status.error;
+            banner.style.display = "flex";
+          } else {
+            banner.style.display = "none";
+          }
+        }
+
+        document.getElementById("kpi-total").textContent = stats.total_packets ?? 0;
+        document.getElementById("kpi-alerts").textContent = stats.alert_count ?? 0;
+        document.getElementById("kpi-critical").textContent = stats.critical_count ?? 0;
+        document.getElementById("kpi-ip").textContent = status.bound_ip || "--";
+
+        const pktDelta = lastTotal === null ? 0 : Math.max(0, (stats.total_packets || 0) - lastTotal);
+        const alertDelta = lastAlerts === null ? 0 : Math.max(0, (stats.alert_count || 0) - lastAlerts);
+        lastTotal = stats.total_packets || 0;
+        lastAlerts = stats.alert_count || 0;
+
+        const nowLabel = new Date().toLocaleTimeString();
+        velocityChart.data.labels.push(nowLabel);
+        velocityChart.data.datasets[0].data.push(pktDelta);
+        velocityChart.data.datasets[1].data.push(alertDelta);
+        if (velocityChart.data.labels.length > 15) {
+          velocityChart.data.labels.shift();
+          velocityChart.data.datasets[0].data.shift();
+          velocityChart.data.datasets[1].data.shift();
+        }
+        velocityChart.update("none");
+
+        protoChart.data.datasets[0].data = [
+          stats.tcp_count || 0,
+          stats.udp_count || 0,
+          stats.icmp_count || 0,
+          stats.other_count || 0
+        ];
+        protoChart.update("none");
+
+        const alertsBody = document.getElementById("alerts-tbody");
+        if (alerts.length === 0) {
+          alertsBody.innerHTML = '<tr><td colspan="5" class="empty-msg">No security alerts triggered yet.</td></tr>';
+        } else {
+          alertsBody.innerHTML = alerts.map(a => {
+            const cls = a.severity === "CRITICAL" ? "badge-critical" : "badge-warning";
+            return `<tr>
+              <td class="mono">${escapeHtml(a.time_str)}</td>
+              <td><span class="badge ${cls}">${escapeHtml(a.severity)}</span></td>
+              <td>${escapeHtml(a.rule)}</td>
+              <td class="mono">${escapeHtml(a.src_ip)}</td>
+              <td>${escapeHtml(a.details)}</td>
+            </tr>`;
+          }).join("");
+        }
+
+        const talkersEl = document.getElementById("talkers-list");
+        const talkers = stats.top_talkers || [];
+        if (talkers.length === 0) {
+          talkersEl.innerHTML = '<div class="empty-msg">Waiting for network traffic...</div>';
+        } else {
+          talkersEl.innerHTML = talkers.map(t =>
+            `<div class="talker-item">
+              <span class="mono">${escapeHtml(t.ip)}</span>
+              <span class="badge badge-proto">${escapeHtml(t.count)} pkts</span>
+            </div>`
+          ).join("");
+        }
+
+        const packetsBody = document.getElementById("packets-tbody");
+        if (packets.length === 0) {
+          packetsBody.innerHTML = '<tr><td colspan="6" class="empty-msg">No packets captured yet.</td></tr>';
+        } else {
+          packetsBody.innerHTML = packets.map(p => {
+            const flags = [];
+            if (p.syn) flags.push("SYN");
+            if (p.ack) flags.push("ACK");
+            if (p.fin) flags.push("FIN");
+            if (p.rst) flags.push("RST");
+            const src = p.src_port ? `${p.src_ip}:${p.src_port}` : p.src_ip;
+            const dst = p.dst_port ? `${p.dst_ip}:${p.dst_port}` : p.dst_ip;
+            return `<tr>
+              <td class="mono">${escapeHtml(p.time_str)}</td>
+              <td><span class="badge badge-proto">${escapeHtml(p.protocol_name)}</span></td>
+              <td class="mono">${escapeHtml(src)}</td>
+              <td class="mono">${escapeHtml(dst)}</td>
+              <td class="mono">${escapeHtml(flags.join(",") || "-")}</td>
+              <td class="mono">${escapeHtml(p.payload_len)} B</td>
+            </tr>`;
+          }).join("");
+        }
+      } catch (err) {
+        console.error("Dashboard poll failed:", err);
+      }
+    }
+
+    const modal = document.getElementById("test-modal");
+    document.getElementById("open-modal-btn").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("close-modal-btn").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("send-alert-btn").addEventListener("click", async () => {
+      await fetch("/api/test_alert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rule: document.getElementById("sim-rule").value,
+          src_ip: document.getElementById("sim-src").value,
+          severity: document.getElementById("sim-severity").value,
+          details: document.getElementById("sim-details").value
+        })
+      });
+      modal.classList.remove("open");
+      fetchData();
+    });
+
+    fetchData();
+    setInterval(fetchData, 1000);
+  </script>
+</body>
+</html>

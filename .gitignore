@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.log
+*.pcap
+*.pcapng
+.env
+.env.*
+venv/
+.venv/
